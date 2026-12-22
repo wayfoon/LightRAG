@@ -4,7 +4,7 @@ Edits that reached ``README.md`` alone let the translations drift: by the time
 it was noticed they were 18-19 lines off and were missing a banner, a
 documentation table row, renamed env vars and, in one of them, whole
 paragraphs. AGENTS.md ("README translations") therefore requires every README
-change to land in all five files in the same commit, with the same line count
+change to land in all four files in the same commit, with the same line count
 and the same line structure. This pins that rule, because it is a property of
 the tree, not of any one change: a pull request that edits ``README.md`` alone
 now fails here instead of in a reviewer's attention.
@@ -90,7 +90,6 @@ def test_translations_exist():
         "README-ar.md",
         "README-id.md",
         "README-ja.md",
-        "README-zh.md",
     ], "a README translation was added or removed: update this list and AGENTS.md"
 
 

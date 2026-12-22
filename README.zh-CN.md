@@ -2,14 +2,25 @@
 
 **语言**：简体中文 ｜ [English](./README.md)
 
-[![Version](https://img.shields.io/badge/version-1.5.9-1A73E8)](./lightrag/_version.py)
-[![Python](https://img.shields.io/badge/python-%3E%3D3.11-26C9FF)](./pyproject.toml)
-[![License](https://img.shields.io/badge/license-MIT-34A853)](./LICENSE)
-[![Upstream](https://img.shields.io/badge/upstream-HKUDS%2FLightRAG-5F6368)](https://github.com/HKUDS/LightRAG)
+![Version](https://img.shields.io/badge/version-1.5.9-1A73E8)
 
-> **一句话定位**：LightRAG 是一个基于知识图谱的检索增强生成（RAG）框架。入库阶段由 LLM 从文本块中抽取实体与关系并合并成图，查询阶段同时从图谱（实体、关系）和原文块召回内容，再交给 LLM 生成带引用的答案。
+![Python](https://img.shields.io/badge/python-%3E%3D3.11-26C9FF)
 
-本仓库是上游 [HKUDS/LightRAG](https://github.com/HKUDS/LightRAG) 的个人维护分支（MIT 协议），当前代码对应上游 v1.5.9。本文是独立撰写的中文说明，所有数量、端口、版本号均按本仓库源码核实；上游自带的逐行翻译版见 [README-zh.md](./README-zh.md)，两者并存。
+![License](https://img.shields.io/badge/license-MIT-34A853)
+
+![Upstream](https://img.shields.io/badge/upstream-HKUDS%2FLightRAG-5F6368)
+
+> **一句话定位**：LightRAG 不是 Naive RAG，而是由 LLM 抽取实体关系构建知识图谱、查询时图谱与原文双路召回的图增强 RAG。本分支在此基础上落地供应链金融审单 Agent 知识图谱，用于审单风险识别。
+
+本仓库是上游 [HKUDS/LightRAG](https://github.com/HKUDS/LightRAG) 的个人维护分支（MIT 协议），当前代码对应上游 v1.5.9。本文所有数量、端口、版本号均以本仓库源码为准。
+
+### 效果预览
+
+以下为本仓库实际运行的供应链金融保理审单场景：9 份单据完成入库，图谱含 82 个节点、89 条关系，可检索出重复转让疑点等风险项。
+
+|                     审单文档入库                    |                       审单知识图谱                      |
+| :-------------------------------------------: | :-----------------------------------------------: |
+| ![审单文档管理界面](docs/images/review-documents.png) | ![审单知识图谱](docs/images/review-knowledge-graph.png) |
 
 ## 目录
 
@@ -45,40 +56,40 @@
 
 ## 能力与组件
 
-以下数量均按源码清点，与上游说明不一致的地方见[口径说明](#口径说明)。
+数量以源码为准，与上游说明不一致的地方见[口径说明](#口径说明)。
 
-| 维度 | 数量 | 出处 |
-| --- | --- | --- |
-| 查询模式 | 5 种 | `lightrag/api/routers/query_routes.py` |
-| 业务存储类型 | 4 类（KV / 图 / 向量 / 文档状态），另有独立的配置存储 | `lightrag/kg/__init__.py` |
-| LLM 角色 | 4 个（EXTRACT / QUERY / KEYWORD / VLM） | `lightrag/llm_roles.py` |
-| LLM 绑定选项 | 8 个 | `lightrag/api/config.py` |
-| 嵌入绑定选项 | 8 个 | `lightrag/api/config.py` |
-| 重排绑定选项 | 4 个（`null` 表示不启用） | `lightrag/api/config.py` |
-| 文档解析引擎 | 4 个（native / legacy / mineru / docling） | `lightrag/parser/registry.py` |
-| 内置分块策略 | 4 个 + 自定义回调 `C` | `lightrag/chunker/` |
-| 维护工具模块 | 20 个（注册 16 个命令入口） | `lightrag/tools/`、`pyproject.toml` |
-| 测试文件 | 809 个 `test_*.py` | `tests/` |
+| 维度       | 数量                                      | 出处                                     |
+| -------- | --------------------------------------- | -------------------------------------- |
+| 查询模式     | 5 种                                     | `lightrag/api/routers/query_routes.py` |
+| 业务存储类型   | 4 类（KV / 图 / 向量 / 文档状态），另有独立的配置存储       | `lightrag/kg/__init__.py`              |
+| LLM 角色   | 4 个（EXTRACT / QUERY / KEYWORD / VLM）    | `lightrag/llm_roles.py`                |
+| LLM 绑定选项 | 8 个                                     | `lightrag/api/config.py`               |
+| 嵌入绑定选项   | 8 个                                     | `lightrag/api/config.py`               |
+| 重排绑定选项   | 4 个（`null` 表示不启用）                       | `lightrag/api/config.py`               |
+| 文档解析引擎   | 4 个（native / legacy / mineru / docling） | `lightrag/parser/registry.py`          |
+| 内置分块策略   | 4 个 + 自定义回调 `C`                         | `lightrag/chunker/`                    |
+| 维护工具模块   | 20 个（注册 16 个命令入口）                       | `lightrag/tools/`、`pyproject.toml`     |
+| 测试文件     | 809 个 `test_*.py`                       | `tests/`                               |
 
 ### 查询模式
 
-| 模式 | 召回来源 | 适用场景 |
-| --- | --- | --- |
-| `local` | 图谱中具体实体的邻域与属性 | 针对某个对象、概念或细节事实的问答 |
-| `global` | 图谱中跨文档的关系链与主题 | 归纳总结、趋势分析、实体间深层关联 |
-| `hybrid` | `local` + `global` | 同时需要细节实体与宏观关系 |
-| `naive` | 原文块的向量相似度，不用图谱 | 纯文本语义检索，延迟最低 |
-| `mix` | `local` + `global` + `naive` | 默认模式，覆盖最全 |
+| 模式       | 召回来源                         | 适用场景              |
+| -------- | ---------------------------- | ----------------- |
+| `local`  | 图谱中具体实体的邻域与属性                | 针对某个对象、概念或细节事实的问答 |
+| `global` | 图谱中跨文档的关系链与主题                | 归纳总结、趋势分析、实体间深层关联 |
+| `hybrid` | `local` + `global`           | 同时需要细节实体与宏观关系     |
+| `naive`  | 原文块的向量相似度，不用图谱               | 纯文本语义检索，延迟最低      |
+| `mix`    | `local` + `global` + `naive` | 默认模式，覆盖最全         |
 
 ### 存储后端
 
-| 存储类型 | 可用实现 | 说明 |
-| --- | --- | --- |
-| KV | Json、Redis、PostgreSQL、MongoDB、OpenSearch（5） | 抽取缓存、文本块、实体与关系文本 |
-| 图 | NetworkX、Neo4j、PostgreSQL（属性图）、PostgreSQL（表结构）、MongoDB、Memgraph、OpenSearch（7） | 知识图谱本体 |
-| 向量 | Noop、NanoVectorDB、Milvus、PGVector、Faiss、Qdrant、MongoDB、OpenSearch（8） | 实体、关系、文本块向量 |
-| 文档状态 | Json、Redis、PostgreSQL、MongoDB、OpenSearch（5） | 文档列表与处理状态 |
-| 配置存储 | Json、PostgreSQL、MongoDB、OpenSearch（4） | 独立于四类业务存储，先于向量存储初始化 |
+| 存储类型 | 可用实现                                                                          | 说明                  |
+| ---- | ----------------------------------------------------------------------------- | ------------------- |
+| KV   | Json、Redis、PostgreSQL、MongoDB、OpenSearch（5）                                   | 抽取缓存、文本块、实体与关系文本    |
+| 图    | NetworkX、Neo4j、PostgreSQL（属性图）、PostgreSQL（表结构）、MongoDB、Memgraph、OpenSearch（7） | 知识图谱本体              |
+| 向量   | Noop、NanoVectorDB、Milvus、PGVector、Faiss、Qdrant、MongoDB、OpenSearch（8）          | 实体、关系、文本块向量         |
+| 文档状态 | Json、Redis、PostgreSQL、MongoDB、OpenSearch（5）                                   | 文档列表与处理状态           |
+| 配置存储 | Json、PostgreSQL、MongoDB、OpenSearch（4）                                         | 独立于四类业务存储，先于向量存储初始化 |
 
 选型要点：
 
@@ -90,33 +101,33 @@
 
 四个角色可各自指定绑定、模型、端点、密钥与超时，未单独配置时回退到全局 `LLM_BINDING` 系列变量：
 
-| 角色 | 前缀 | 职责 | 选型建议 |
-| --- | --- | --- | --- |
-| 抽取 | `EXTRACT_` | 逐块抽取实体、关系与摘要，调用量最大 | 快速、非思考型模型，控制成本与时延 |
-| 查询 | `QUERY_` | 基于长上下文生成最终答案 | 能力更强的模型，可开启思考模式 |
-| 关键词 | `KEYWORD_` | 查询前抽取关键词，对延迟敏感 | 轻量非思考型模型 |
-| 视觉 | `VLM_` | 解析图片、图表等多模态内容 | 支持图像输入的多模态模型 |
+| 角色  | 前缀         | 职责                 | 选型建议              |
+| --- | ---------- | ------------------ | ----------------- |
+| 抽取  | `EXTRACT_` | 逐块抽取实体、关系与摘要，调用量最大 | 快速、非思考型模型，控制成本与时延 |
+| 查询  | `QUERY_`   | 基于长上下文生成最终答案       | 能力更强的模型，可开启思考模式   |
+| 关键词 | `KEYWORD_` | 查询前抽取关键词，对延迟敏感     | 轻量非思考型模型          |
+| 视觉  | `VLM_`     | 解析图片、图表等多模态内容      | 支持图像输入的多模态模型      |
 
 ### 解析引擎与支持格式
 
-| 引擎 | 默认支持后缀数 | 特点 |
-| --- | --- | --- |
-| `native` | docx、md、textpack | 原生解析 Word / Markdown，保留表格、公式（OMML）与图片；docx 可选 `smart_heading` 标题识别（依赖 spaCy 模型） |
-| `legacy` | 39 | 本地轻量解析，覆盖 txt、md、pdf、docx、pptx、xlsx、csv、json、yaml 及数十种源码后缀 |
-| `mineru` | 11 | 通过 MinerU 服务解析 pdf、office 与图片，适合复杂版面；需配置端点 |
-| `docling` | 13 | 通过 Docling 服务解析 pdf、office、html 与图片；需配置端点 |
+| 引擎        | 默认支持后缀数          | 特点                                                                              |
+| --------- | ---------------- | ------------------------------------------------------------------------------- |
+| `native`  | docx、md、textpack | 原生解析 Word / Markdown，保留表格、公式（OMML）与图片；docx 可选 `smart_heading` 标题识别（依赖 spaCy 模型） |
+| `legacy`  | 39               | 本地轻量解析，覆盖 txt、md、pdf、docx、pptx、xlsx、csv、json、yaml 及数十种源码后缀                      |
+| `mineru`  | 11               | 通过 MinerU 服务解析 pdf、office 与图片，适合复杂版面；需配置端点                                      |
+| `docling` | 13               | 通过 Docling 服务解析 pdf、office、html 与图片；需配置端点                                       |
 
 `mineru` 与 `docling` 可通过 `MINERU_ADDITIONAL_SUFFIXES`、`DOCLING_ADDITIONAL_SUFFIXES` 追加后缀；也支持通过插件接入第三方解析器。路由规则写在 `LIGHTRAG_PARSER`，格式为 `匹配模式:引擎-分块策略+选项`，例如 `*:native-iteP,*:mineru-iteP,*:legacy-R`。
 
 ### 分块策略
 
-| 代号 | 策略 | 实现 |
-| --- | --- | --- |
-| `F` | 定长切分（默认） | `lightrag/chunker/token_size.py` |
-| `R` | 递归字符切分 | `lightrag/chunker/recursive_character.py` |
-| `V` | 向量语义切分 | `lightrag/chunker/semantic_vector.py` |
-| `P` | 段落语义切分，对齐标题、段落、表格边界 | `lightrag/chunker/paragraph_semantic.py` |
-| `C` | 自定义回调 | 通过配置或插件注入 |
+| 代号  | 策略                  | 实现                                        |
+| --- | ------------------- | ----------------------------------------- |
+| `F` | 定长切分（默认）            | `lightrag/chunker/token_size.py`          |
+| `R` | 递归字符切分              | `lightrag/chunker/recursive_character.py` |
+| `V` | 向量语义切分              | `lightrag/chunker/semantic_vector.py`     |
+| `P` | 段落语义切分，对齐标题、段落、表格边界 | `lightrag/chunker/paragraph_semantic.py`  |
+| `C` | 自定义回调               | 通过配置或插件注入                                 |
 
 ### 服务与客户端
 
@@ -126,15 +137,15 @@
 
 主要 HTTP 端点：
 
-| 方法与路径 | 作用 |
-| --- | --- |
-| `POST /query`、`POST /query/stream`、`POST /query/data` | 查询、流式查询、仅返回检索数据 |
-| `POST /documents/upload`、`POST /documents/text`、`POST /documents/texts` | 上传文件、写入单条或多条文本 |
-| `POST /documents/paginated`、`GET /documents/status_counts` | 分页查询文档、按状态统计 |
-| `POST /documents/scan`、`DELETE /documents/delete_document`、`DELETE /documents` | 扫描输入目录、删除单个文档、清空全部文档 |
-| `GET /documents/pipeline_status`、`POST /documents/cancel_pipeline` | 流水线进度与取消 |
-| `GET /graphs`、`GET /graph/label/list`、`GET /graph/entity/exists`、`POST /graph/entity/edit`、`DELETE /graph/entity/delete` | 图谱查询与人工修订实体、关系 |
-| `GET /health`、`GET /docs` | 健康检查、Swagger 文档 |
+| 方法与路径                                                                                                                    | 作用                   |
+| ------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `POST /query`、`POST /query/stream`、`POST /query/data`                                                                    | 查询、流式查询、仅返回检索数据      |
+| `POST /documents/upload`、`POST /documents/text`、`POST /documents/texts`                                                  | 上传文件、写入单条或多条文本       |
+| `POST /documents/paginated`、`GET /documents/status_counts`                                                               | 分页查询文档、按状态统计         |
+| `POST /documents/scan`、`DELETE /documents/delete_document`、`DELETE /documents`                                           | 扫描输入目录、删除单个文档、清空全部文档 |
+| `GET /documents/pipeline_status`、`POST /documents/cancel_pipeline`                                                       | 流水线进度与取消             |
+| `GET /graphs`、`GET /graph/label/list`、`GET /graph/entity/exists`、`POST /graph/entity/edit`、`DELETE /graph/entity/delete` | 图谱查询与人工修订实体、关系       |
+| `GET /health`、`GET /docs`                                                                                                | 健康检查、Swagger 文档      |
 
 ## 快速开始
 
@@ -195,13 +206,13 @@ docker compose up
 
 `env.example` 默认使用本地文件存储、不启用重排、使用内置解析器，开箱即可启动，只需处理模型相关配置：
 
-| 变量 | 说明 |
-| --- | --- |
-| `LLM_BINDING_API_KEY` | 必填，LLM 接口密钥 |
-| `EMBEDDING_BINDING_API_KEY` | 必填，嵌入模型密钥，可与上面相同 |
-| `OPENAI_LLM_REASONING_EFFORT` | 建议取消注释并设为 `low`，降低默认推理模型的抽取耗时与费用 |
-| `LLM_BINDING_HOST` / `LLM_MODEL` | 换用其他提供方时修改；任何 OpenAI 兼容接口都可保持 `LLM_BINDING=openai` |
-| `EMBEDDING_BINDING_HOST` / `EMBEDDING_MODEL` / `EMBEDDING_DIM` | 换用其他嵌入模型时修改，`EMBEDDING_DIM` 必须等于模型输出维度 |
+| 变量                                                             | 说明                                                 |
+| -------------------------------------------------------------- | -------------------------------------------------- |
+| `LLM_BINDING_API_KEY`                                          | 必填，LLM 接口密钥                                        |
+| `EMBEDDING_BINDING_API_KEY`                                    | 必填，嵌入模型密钥，可与上面相同                                   |
+| `OPENAI_LLM_REASONING_EFFORT`                                  | 建议取消注释并设为 `low`，降低默认推理模型的抽取耗时与费用                   |
+| `LLM_BINDING_HOST` / `LLM_MODEL`                               | 换用其他提供方时修改；任何 OpenAI 兼容接口都可保持 `LLM_BINDING=openai` |
+| `EMBEDDING_BINDING_HOST` / `EMBEDDING_MODEL` / `EMBEDDING_DIM` | 换用其他嵌入模型时修改，`EMBEDDING_DIM` 必须等于模型输出维度             |
 
 > **先定嵌入模型，再首次入库。** 入库后再更换嵌入模型需要重建全部向量（用 `lightrag-rebuild-vdb`），不能靠删除向量表或工作目录解决。
 
@@ -209,12 +220,12 @@ docker compose up
 
 启动 `lightrag-server` 后：
 
-| 地址 | 说明 |
-| --- | --- |
-| `http://localhost:9621/` | 按 `LIGHTRAG_DEFAULT_UI` 跳转到 `/webui` 或 `/workspace` |
-| `http://localhost:9621/webui` | 管理台 |
-| `http://localhost:9621/workspace` | 轻量问答入口 |
-| `http://localhost:9621/docs` | Swagger 交互文档 |
+| 地址                                | 说明                                                  |
+| --------------------------------- | --------------------------------------------------- |
+| `http://localhost:9621/`          | 按 `LIGHTRAG_DEFAULT_UI` 跳转到 `/webui` 或 `/workspace` |
+| `http://localhost:9621/webui`     | 管理台                                                 |
+| `http://localhost:9621/workspace` | 轻量问答入口                                              |
+| `http://localhost:9621/docs`      | Swagger 交互文档                                        |
 
 也可以用交互式向导生成 `.env`：`make env-base`、`make env-storage`、`make env-server`、`make env-security-check`，详见 [docs/InteractiveSetup.md](./docs/InteractiveSetup.md)。
 
@@ -224,37 +235,38 @@ docker compose up
 
 ### 顶层目录
 
-| 目录 | 作用 |
-| --- | --- |
-| `lightrag/` | 核心 Python 包 |
-| `lightrag-cli/` | 独立分发的客户端包：REST 客户端、`lightrag` 命令、MCP 适配器 |
-| `lightrag_webui/` | React 19 + TypeScript + Vite + Tailwind 前端 |
-| `scripts/` | 测试脚本、环境向导、发布脚本 |
-| `tests/` | 测试套件，子目录按 `lightrag/` 模块对应组织 |
-| `docs/` | 设计与使用文档，部分提供 `-zh.md` 中文版 |
-| `examples/` | 示例代码 |
-| `k8s-deploy/`、`docker-compose*.yml`、`Dockerfile*` | 部署编排 |
+| 目录                                                | 作用                                                                                         |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `lightrag/`                                       | 核心 Python 包                                                                                |
+| `lightrag-cli/`                                   | 独立分发的客户端包：REST 客户端、`lightrag` 命令、MCP 适配器                                                   |
+| `lightrag_webui/`                                 | React 19 + TypeScript + Vite + Tailwind 前端                                                 |
+| `scripts/`                                        | 测试脚本、环境向导、发布脚本                                                                             |
+| `tests/`                                          | 测试套件，子目录按 `lightrag/` 模块对应组织                                                               |
+| `docs/`                                           | 设计与使用文档，部分提供 `-zh.md` 中文版                                                                  |
+| `examples/`                                       | 示例代码（含千问模型代码插入文档示例，见 [examples/lightrag\_qwen\_demo.md](./examples/lightrag_qwen_demo.md)） |
+| `k8s-deploy/`、`docker-compose*.yml`、`Dockerfile*` | 部署编排                                                                                       |
 
 ### 核心模块
 
-| 文件 | 职责 |
-| --- | --- |
-| `lightrag/lightrag.py` | 主类 `LightRAG`，组合各 Mixin，提供 `ainsert`、`aquery`、`ainsert_custom_kg`、`initialize_storages` 等入口；实例化后必须先 `await rag.initialize_storages()` |
-| `lightrag/pipeline.py` | 文档入库流水线：入队、解析、校验、多模态分析、并发调度 |
-| `lightrag/operate.py` | 实体关系抽取、合并、分块与多模式检索的核心逻辑 |
-| `lightrag/query_doc_scope.py` | 查询按文档过滤（`doc_ids`）的子图与候选块裁剪 |
-| `lightrag/llm_roles.py` | 角色化 LLM 的配置、构建与运行时更新 |
-| `lightrag/base.py`、`lightrag/kg/` | 存储抽象基类与各后端实现，`kg/factory.py` 负责按配置解析实现类 |
-| `lightrag/llm/` | 各模型提供方适配，全部异步并带缓存 |
-| `lightrag/parser/` | 统一解析层：路由规则、native / legacy / mineru / docling 适配器 |
-| `lightrag/chunker/` | 分块策略与第三方分块器注册 |
-| `lightrag/api/` | FastAPI 服务、中间件、鉴权与各路由 |
-| `lightrag/tools/` | 维护与修复工具 |
-| `lightrag/storage_migrations.py`、`lightrag/addon_params.py` | 存储迁移与可观测的附加参数 |
+| 文件                                                          | 职责                                                                                                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `lightrag/lightrag.py`                                      | 主类 `LightRAG`，组合各 Mixin，提供 `ainsert`、`aquery`、`ainsert_custom_kg`、`initialize_storages` 等入口；实例化后必须先 `await rag.initialize_storages()` |
+| `lightrag/pipeline.py`                                      | 文档入库流水线：入队、解析、校验、多模态分析、并发调度                                                                                                           |
+| `lightrag/operate.py`                                       | 实体关系抽取、合并、分块与多模式检索的核心逻辑                                                                                                               |
+| `lightrag/query_doc_scope.py`                               | 查询按文档过滤（`doc_ids`）的子图与候选块裁剪                                                                                                           |
+| `lightrag/llm_roles.py`                                     | 角色化 LLM 的配置、构建与运行时更新                                                                                                                  |
+| `lightrag/base.py`、`lightrag/kg/`                           | 存储抽象基类与各后端实现，`kg/factory.py` 负责按配置解析实现类                                                                                               |
+| `lightrag/llm/`                                             | 各模型提供方适配，全部异步并带缓存                                                                                                                     |
+| `lightrag/parser/`                                          | 统一解析层：路由规则、native / legacy / mineru / docling 适配器                                                                                     |
+| `lightrag/chunker/`                                         | 分块策略与第三方分块器注册                                                                                                                         |
+| `lightrag/api/`                                             | FastAPI 服务、中间件、鉴权与各路由                                                                                                                 |
+| `lightrag/tools/`                                           | 维护与修复工具                                                                                                                               |
+| `lightrag/storage_migrations.py`、`lightrag/addon_params.py` | 存储迁移与可观测的附加参数                                                                                                                         |
 
 ### 一致性约定
 
 LightRAG 的图、KV、向量、文档状态四类存储之间**没有跨存储事务**，任何一次写入都可能停在中间状态。项目的取舍写在 `AGENTS.md` 中：只接受“后续重试、重建或下一次写入能自愈，或方向无害”的中间状态；丢数据的中间状态不可接受；所有被接受的残留必须写明原因与恢复路径；任何持久化失败都不允许静默吞掉。
+
 
 ## 关键配置
 
@@ -312,7 +324,7 @@ pytest tests -m offline
 - 测试标记：`offline`（不依赖外部服务）、`integration`（需要外部服务，默认跳过，使用 `--run-integration` 开启）、`requires_db`、`requires_api`、`pg_smoke`。
 - 测试按模块分目录：`tests/kg`、`tests/llm`、`tests/parser`、`tests/chunker`、`tests/api`、`tests/pipeline`、`tests/operate` 等。
 - 代码风格：ruff（规则集 `E4`、`E7`、`E9`、`F`，目标 Python 3.11），提交前可跑 pre-commit。
-- **README 维护约定**：`tests/test_readme_translations.py` 要求 `README.md` 与上游四份逐行翻译（`README-ar.md`、`README-id.md`、`README-ja.md`、`README-zh.md`）行数一致、逐行结构一致。修改 `README.md` 时必须同步修改这四份；本文件 `README.zh-CN.md` 独立撰写，不参与该测试。
+- **README 维护约定**：`tests/test_readme_translations.py` 要求 `README.md` 与上游三份逐行翻译（`README-ar.md`、`README-id.md`、`README-ja.md`）行数一致、逐行结构一致。修改 `README.md` 时必须同步修改这三份；本文件 `README.zh-CN.md` 不参与该测试。
 
 ## 常见问题与排错
 
@@ -330,13 +342,13 @@ pytest tests -m offline
 ## 与原版的关系
 
 - 上游仓库：[HKUDS/LightRAG](https://github.com/HKUDS/LightRAG)，论文：[arXiv:2410.05779](https://arxiv.org/abs/2410.05779)，协议：MIT（见 [LICENSE](./LICENSE)）。
-- 本仓库保留上游的包名 `lightrag-hku`、品牌标识与示例数据，仅在此基础上维护中文说明与同步分支；上游更新可按常规方式合并。
-- 上游自带的翻译文件（`README-zh.md`、`README-ja.md`、`README-id.md`、`README-ar.md`）原样保留，仅补充了顶部语言切换栏。
+- 本仓库保留上游的包名 `lightrag-hku`、品牌标识与示例数据，上游更新可按常规方式合并。
+- 其他语言版本：`README.md`、`README-ja.md`、`README-id.md`、`README-ar.md`。
 - 上游另提供多份中文文档：`docs/ExploreLightRAG-zh.md`、`docs/FileProcessingPipeline-zh.md`、`docs/LightRAG-API-Server-zh.md`、`docs/LightRAGSidecarFormat-zh.md`、`docs/ParagraphSemanticChunking-zh.md`、`docs/ParserDebugCLI-zh.md`、`docs/RoleSpecificLLMConfiguration-zh.md`、`docs/ThirdPartyChunker-zh.md`、`docs/ThirdPartyParser-zh.md`、`docs/UserDefinedUI-zh.md`。
 
 ## 口径说明
 
-以下为撰写本文时按源码核对发现的不一致之处，均以源码为准：
+以下不一致之处均以源码为准：
 
 1. **`ENABLE_LLM_CACHE` 默认值**：上游 README 称查询缓存“默认开启”，`lightrag/api/config.py` 中未设置环境变量时默认 `True`，但 `env.example` 里明确写的是 `ENABLE_LLM_CACHE=false`。照模板复制 `.env` 后查询缓存实际处于关闭状态。
 2. **未设置绑定时的服务端默认值**：`lightrag/api/config.py` 中 `LLM_BINDING`、`EMBEDDING_BINDING` 的缺省值为 `ollama`；而 `env.example` 预置的是 `openai` 与模型 `gpt-6-luna`。
